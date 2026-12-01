@@ -3,23 +3,29 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { usarTienda } from '../../components/TiendaProvider';
+import { api, Orden } from '../../lib/api';
 import { formatoCLP } from '../../data/catalogo';
 export default function Checkout() {
-  const { carrito, productos, vaciar } = usarTienda();
+  const { carrito, productos, vaciar, usuario, recargar } = usarTienda();
   const [datos, setDatos] = useState({ nombre: '', apellido: '', correo: '', direccion: '', comuna: '', region: 'Metropolitana', entrega: 'domicilio' });
   const [error, setError] = useState('');
+  const [enviando,setEnviando]=useState(false);
   const router = useRouter();
   const total = carrito.reduce((s, x) => s + (productos.find(p => p.id === x.id)?.precio || 0) * x.cantidad, 0);
-  function enviar(e: React.FormEvent) {
+  async function enviar(e: React.FormEvent) {
     e.preventDefault();
     if (!carrito.length) {
       setError('El carrito está vacío');
       return;
     }
-    const orden = { id: 'ST-' + Date.now(), datos, items: carrito.map(x => ({ ...x, producto: productos.find(p => p.id === x.id) })), total, fecha: new Date().toISOString() };
-    sessionStorage.setItem('sting_ultima_orden', JSON.stringify(orden));
-    vaciar();
-    router.push('/compra-exitosa');
+    if (!usuario) {setError('Debes iniciar sesión para comprar');return;}
+    setEnviando(true);setError('');
+    try {
+      const orden=await api<Orden>('/ordenes',{method:'POST',body:JSON.stringify({datos,items:carrito})});
+      sessionStorage.setItem('sting_ultima_orden',JSON.stringify(orden));
+      vaciar();await recargar();router.push('/compra-exitosa');
+    }catch(e){setError(e instanceof Error?e.message:'No se pudo registrar la compra');await recargar();}
+    finally{setEnviando(false);}
   }
   ;
   return <>
@@ -31,6 +37,7 @@ export default function Checkout() {
     </p>{error && <p role="alert" className="alert alert-danger">
       {error}
     </p>}
+    {!usuario&&<p className="alert alert-info">Para confirmar la compra, <Link href="/login">inicia sesión</Link>.</p>}
     <form onSubmit={enviar} className="card p-4">
       <h2 className="h5">
         Datos del cliente
@@ -83,7 +90,7 @@ export default function Checkout() {
         <Link className="btn btn-outline-secondary" href="/carrito">
           Volver
         </Link>
-        <button className="btn btn-success" disabled={!carrito.length}>
+        <button className="btn btn-success" disabled={!carrito.length || !usuario || enviando}>
           Confirmar compra simulada
         </button>
       </div>

@@ -6,6 +6,7 @@ module.exports = function (config) {
     preprocessors: { "tests/**/*.spec.tsx": ["webpack"] },
     webpack: {
       mode: "development",
+      plugins: [new (require("webpack").DefinePlugin)({"process.env.NEXT_PUBLIC_API_URL": JSON.stringify("http://localhost:8080/api/v1")})],
       devtool: "inline-source-map",
       resolve: { extensions: [".tsx", ".ts", ".js", ".jsx"] },
       module: {

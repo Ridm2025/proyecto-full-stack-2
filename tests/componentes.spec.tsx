@@ -13,6 +13,24 @@ describe("TarjetaProducto React - renderizado, props y eventos", () => {
 
   beforeEach(() => {
     localStorage.clear();
+    spyOn(window, "fetch").and.callFake(async (input) => {
+  const url = String(input);
+
+  const datos = url.endsWith("/productos")
+    ? iniciales
+    : {
+        id: 1,
+        nombre: "Cliente",
+        correo: "cliente@stingtech.cl",
+        rol: "CLIENTE"
+      };
+
+  return {
+    ok: true,
+    status: 200,
+    json: async () => datos
+  } as Response;
+});
     contenedor = document.createElement("div");
     document.body.appendChild(contenedor);
     root = createRoot(contenedor);
