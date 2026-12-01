@@ -1,3 +1,21 @@
-node_modules
-.next
-.env*
+# Frontend
+node_modules/
+.next/
+out/
+coverage/
+
+# Backend
+target/
+*.class
+
+# Entorno y credenciales
+.env
+.env.*
+!.env.example
+*.log
+backend-error.txt
+
+# IDE
+.vscode/
+.idea/
+*.iml
