@@ -18,4 +18,4 @@ backend-error.txt
 # IDE
 .vscode/
 .idea/
-*.iml
+*.imlgit 
